@@ -143,6 +143,7 @@ const StoryViewer = forwardRef(function StoryViewer(
     onUpsertReplyOutbox,
     onRemoveReplyOutbox,
     onReplySent,
+    onShareStory,
   },
   ref
 ) {
@@ -1580,6 +1581,20 @@ const StoryViewer = forwardRef(function StoryViewer(
                       </>
                     ) : (
                       <>
+                        {story.status === 'published' &&
+                        !story.viewOnce &&
+                        new Date(story.expiresAt).getTime() > Date.now() ? (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              onShareStory?.(story);
+                            }}
+                          >
+                            <Share2 size={16} aria-hidden="true" /> Share to chat
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           role="menuitem"

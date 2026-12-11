@@ -175,6 +175,7 @@ const ChatThemeModal = lazy(() => import("../components/ChatThemeModal.jsx"));
 const CreateGroupModal = lazy(() => import("../components/CreateGroupModal.jsx"));
 const EditHistoryModal = lazy(() => import("../components/EditHistoryModal.jsx"));
 const ForwardModal = lazy(() => import("../components/ForwardModal.jsx"));
+const StoryShareModal = lazy(() => import("../components/StoryShareModal.jsx"));
 const GroupSettingsModal = lazy(() => import("../components/GroupSettingsModal.jsx"));
 const GroupCommandCenter = lazy(() => import("../components/GroupCommandCenter.jsx"));
 const ImageLightbox = lazy(() => import("../components/ImageLightbox.jsx"));
@@ -405,6 +406,9 @@ export default function Chat() {
   const [pendingJumpMessageId, setPendingJumpMessageId] = useState(null);
   const [forwardMessage, setForwardMessage] = useState(null);
   const [forwardBusy, setForwardBusy] = useState(false);
+  const [storyShare, setStoryShare] = useState(null);
+  const [storyShareBusy, setStoryShareBusy] = useState(false);
+  const [storyShareError, setStoryShareError] = useState("");
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [extrasTick, setExtrasTick] = useState(0);
@@ -4631,6 +4635,64 @@ useEffect(() => {
     handleSearchResult(String(replyId));
   }
 
+  async function handleShareStoryToConversations(targets, note) {
+    if (!storyShare || !targets.length) return;
+    setStoryShareBusy(true);
+    setStoryShareError("");
+    const storyId = String(storyShare.id || storyShare._id || "");
+    const plaintext = String(note || "").trim();
+    const results = await Promise.allSettled(targets.map(async (target) => {
+      if (target.type === "group") {
+        const group = target.group || groups.find((candidate) => String(candidate.id) === String(target.id));
+        if (!group) throw new Error(`Group ${target.title} is unavailable`);
+        const envelopes = sealGroupEnvelopes(plaintext, group);
+        const { data } = await client.post(`/groups/${target.id}/messages`, {
+          kind: "shared_story",
+          storyRef: storyId,
+          envelopes,
+          clientMessageId: crypto.randomUUID(),
+        });
+        recordActivityFromMessage(data.data);
+        return;
+      }
+
+      if (!vaultUnlocked && isPeerVaulted(target.id)) {
+        throw new Error(`Unlock your vault before sharing with ${target.title}`);
+      }
+      let recipientKeys = (resolveDmPeer(target)?.publicKeys || target.peer?.publicKeys || []).filter(Boolean);
+      if (!recipientKeys.length) recipientKeys = await ensurePeerKeys(target);
+      const myKey = pickRandom(getCurrentKeySet(user.id));
+      if (!recipientKeys.length || !myKey?.publicKey) {
+        throw new Error(`Missing encryption keys for ${target.title}`);
+      }
+      const { data } = await client.post("/messages", {
+        to: target.id,
+        kind: "shared_story",
+        storyRef: storyId,
+        forRecipient: sealMessage(plaintext, pickRandom(recipientKeys)),
+        forSender: sealMessage(plaintext, myKey.publicKey),
+        clientMessageId: crypto.randomUUID(),
+      });
+      recordActivityFromMessage(data.data);
+    }));
+
+    const failed = results
+      .map((result, index) => ({ result, target: targets[index] }))
+      .filter(({ result }) => result.status === "rejected");
+    const sentCount = results.length - failed.length;
+    if (!failed.length) {
+      setStoryShare(null);
+      showToast(`Story shared with ${sentCount} ${sentCount === 1 ? "conversation" : "conversations"}`, "success");
+      setStoryShareBusy(false);
+      return { failedKeys: [] };
+    } else {
+      const names = failed.map(({ target }) => target.title).join(", ");
+      setStoryShareError(`${sentCount ? `Sent to ${sentCount}. ` : ""}Could not share with: ${names}. ${failed[0].result.reason?.response?.data?.error || failed[0].result.reason?.message || "Please try again."}`);
+    }
+    setStoryShareBusy(false);
+    return { failedKeys: failed.map(({ target }) => target.key) };
+  }
+
   async function handleForwardToConversation(target) {
     if (!forwardMessage?.text || !target || target.type !== "dm") return;
     setForwardBusy(true);
@@ -4995,6 +5057,17 @@ useEffect(() => {
     aiBusy,
   ]);
 
+  const storyShareConversations = useMemo(
+    () =>
+      conversationItems.filter((conversation) => {
+        if (conversation.isSelfChat) return false;
+        if (conversation.type !== "dm") return true;
+        if (hiddenChatIds.includes(String(conversation.id))) return false;
+        return vaultUnlocked || !isPeerVaulted(conversation.id);
+      }),
+    [conversationItems, hiddenChatIds, vaultUnlocked, isPeerVaulted],
+  );
+
   const activeGroup = useMemo(() => {
     if (!selected || selected.type !== "group") return null;
     return (
@@ -5267,6 +5340,10 @@ useEffect(() => {
           ) {
             setMessages((prev) => mergeConfirmedMessage(prev, { serverRaw, displayText }));
           }
+        }}
+        onShareStory={(story) => {
+          setStoryShare(story);
+          setStoryShareError("");
         }}
         users={users}
         onStoriesError={(msg) => {
@@ -7027,6 +7104,20 @@ useEffect(() => {
         </LazyChunkErrorBoundary>
       )}
 
+      {storyShare && (
+        <LazyChunkErrorBoundary onClose={() => !storyShareBusy && setStoryShare(null)}>
+          <Suspense fallback={<ModalLoadingFallback />}>
+            <StoryShareModal
+              conversations={storyShareConversations}
+              story={storyShare}
+              busy={storyShareBusy}
+              error={storyShareError}
+              onClose={() => !storyShareBusy && setStoryShare(null)}
+              onSend={handleShareStoryToConversations}
+            />
+          </Suspense>
+        </LazyChunkErrorBoundary>
+      )}
       {forwardMessage && (
         <LazyChunkErrorBoundary onClose={() => !forwardBusy && setForwardMessage(null)}>
           <Suspense fallback={<ModalLoadingFallback />}>

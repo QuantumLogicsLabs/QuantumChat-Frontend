@@ -164,6 +164,7 @@ const StoriesRail = forwardRef(function StoriesRail(
     statusStore: externalStatusStore = null,
     onUserUpdated,
     onReplySent,
+    onShareStory,
   },
   ref
 ) {
@@ -838,6 +839,7 @@ const StoriesRail = forwardRef(function StoriesRail(
           onUpsertReplyOutbox={upsertPendingReply}
           onRemoveReplyOutbox={removePendingReply}
           onReplySent={onReplySent}
+          onShareStory={onShareStory}
           onReshareStory={(file) => {
             setViewer(null);
             if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl);

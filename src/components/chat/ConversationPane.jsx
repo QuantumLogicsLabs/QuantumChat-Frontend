@@ -24,6 +24,7 @@ export default function ConversationPane({
   statusStore,
   onUserUpdated,
   onStoryReplySent,
+  onShareStory,
   users,
   onStoriesError,
   notifSettings,
@@ -124,6 +125,7 @@ export default function ConversationPane({
               statusStore={statusStore}
               onUserUpdated={onUserUpdated}
               onReplySent={onStoryReplySent}
+              onShareStory={onShareStory}
             />
             <div className="sidebar-search">
               <input

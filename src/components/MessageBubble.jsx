@@ -219,8 +219,9 @@ function MessageBubble({
   const isGif = Boolean(gifPayload);
   const isStoryReply = Boolean(storyReplyPayload);
   const isStoryReaction = storyReplyPayload?.type === 'story_reaction';
+  const isSharedStory = message.kind === 'shared_story' && Boolean(message.storyRef);
   const isStructured = Boolean(message.group) && structured.type && structured.type !== 'text';
-  const hasTextContent = !isStructured && !isStoryReply && !isGif && message.text && message.text.length > 0;
+  const hasTextContent = !isStructured && !isStoryReply && !isSharedStory && !isGif && message.text && message.text.length > 0;
   const emojiOnly = hasTextContent && isEmojiOnlyText(message.text);
   const emojiTokens = useMemo(
     () => (emojiOnly ? splitEmojis(message.text) : []),
@@ -688,6 +689,37 @@ function MessageBubble({
                       : 'No one joined'}
                   </div>
                 </div>
+              </div>
+            ) : isSharedStory ? (
+              <div className="shared-story-message">
+                <button
+                  type="button"
+                  className="shared-story-card"
+                  onClick={() => onOpenStory?.(message.storyRef)}
+                  aria-label="Open shared story"
+                >
+                  <span className="shared-story-card-icon">
+                    {message.storyPreview?.mediaType === 'video' ? (
+                      <Video size={20} aria-hidden="true" />
+                    ) : message.storyPreview?.mediaType === 'audio' ? (
+                      <Music size={20} aria-hidden="true" />
+                    ) : message.storyPreview?.mediaType === 'text' ? (
+                      <span aria-hidden="true">T</span>
+                    ) : (
+                      <ImageIcon size={20} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="shared-story-card-copy">
+                    <strong>{message.storyPreview?.ownerName ? `${message.storyPreview.ownerName}'s story` : 'Shared story'}</strong>
+                    <span>Tap to view story</span>
+                  </span>
+                  <span className="shared-story-card-badge">STORY</span>
+                </button>
+                {message.text ? (
+                  <span className={`message-text shared-story-note ${detectTextDirection(message.text) === 'rtl' ? 'is-rtl' : 'is-ltr'}`} dir={detectTextDirection(message.text)}>
+                    <LinkifiedText text={message.text} />
+                  </span>
+                ) : null}
               </div>
             ) : message.group &&
               message.text != null &&
