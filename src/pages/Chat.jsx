@@ -40,6 +40,7 @@ import ChatOptionsMenu from "../components/chat/ChatOptionsMenu.jsx";
 import ChatShell from "../components/chat/ChatShell.jsx";
 import ComposerPlusSheet from "../components/chat/ComposerPlusSheet.jsx";
 import ConversationPane from "../components/chat/ConversationPane.jsx";
+import SharedCanvasActivityCard from "../components/chat/SharedCanvasActivityCard.jsx";
 import InfoPanel from "../components/chat/InfoPanel.jsx";
 import MediaSendPreview from "../components/chat/MediaSendPreview.jsx";
 import MessageActionSheet from "../components/chat/MessageActionSheet.jsx";
@@ -5980,6 +5981,13 @@ useEffect(() => {
                     exit={{ opacity: 0, x: -12 }}
                     transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   >
+                    {['dm', 'group'].includes(selected.type) && (
+                      <SharedCanvasActivityCard
+                        key={`${selected.type}:${selected.id}`}
+                        conversation={{ type: selected.type, id: selected.id }}
+                        onOpenCanvas={() => setDrawTogetherOpen(true)}
+                      />
+                    )}
                     {loadingOlder && (
                       <div className="load-older-hint">
                         Loading earlier messages…
