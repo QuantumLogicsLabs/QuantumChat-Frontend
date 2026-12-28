@@ -8,10 +8,12 @@ import { ONBOARDING_TOUR_STEPS } from '../config/onboardingTourSteps.js';
 
 const LOCAL_STORAGE_PREFIX = 'qc_tour_seen_';
 
-export default function useOnboardingTour({ onEnsureSidebarOpen, onEnsureSidebarClose } = {}) {
+export default function useOnboardingTour({ enabled = true, onEnsureSidebarOpen, onEnsureSidebarClose } = {}) {
   const { user, updateSessionUser } = useAuth();
   const driverInstanceRef = useRef(null);
   const isTourActiveRef = useRef(false);
+  const replayTimerRef = useRef(null);
+  const startTourRef = useRef(null);
 
   const getStorageKey = useCallback(() => {
     return `${LOCAL_STORAGE_PREFIX}${user?.id || 'guest'}`;
@@ -191,27 +193,48 @@ export default function useOnboardingTour({ onEnsureSidebarOpen, onEnsureSidebar
     }
 
     // Give any open modal (like Settings) time to close before starting
-    setTimeout(() => {
-      startTour({ isReplay: true });
+    clearTimeout(replayTimerRef.current);
+    replayTimerRef.current = setTimeout(() => {
+      startTourRef.current?.({ isReplay: true });
     }, 250);
-  }, [getStorageKey, user, updateSessionUser, startTour]);
+  }, [getStorageKey, user, updateSessionUser]);
+
+  // startTour changes on every Chat render; timers read the latest one from here
+  // so re-renders don't keep restarting the countdown.
+  useEffect(() => {
+    startTourRef.current = startTour;
+  }, [startTour]);
+
+  // driver.js renders into document.body, so it outlives Chat unless destroyed.
+  // Without this the tour stays on top of /login after a logout or expired session.
+  // destroy() skips onDestroyStarted, so the tour is not marked as seen.
+  useEffect(
+    () => () => {
+      clearTimeout(replayTimerRef.current);
+      driverInstanceRef.current?.destroy();
+      driverInstanceRef.current = null;
+      isTourActiveRef.current = false;
+    },
+    []
+  );
 
   // Automatic trigger on first login / visit
   useEffect(() => {
-    if (!user?.id) return;
+    // Wait until chat is usable (e.g. not on the "Unlock your encryption keys" screen)
+    if (!enabled || !user?.id) return;
 
     // Do not run if user model has seen tour or localStorage indicates completed
     if (user.hasSeenTour || hasSeenTourLocally()) return;
 
     // Allow the main UI layout to mount before launching the tour
     const timer = setTimeout(() => {
-      startTour({ isReplay: false });
+      startTourRef.current?.({ isReplay: false });
     }, 600);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [user?.id, user?.hasSeenTour, hasSeenTourLocally, startTour]);
+  }, [enabled, user?.id, user?.hasSeenTour, hasSeenTourLocally]);
 
   return {
     startTour,
