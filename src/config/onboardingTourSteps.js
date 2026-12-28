@@ -39,13 +39,11 @@ export const ONBOARDING_TOUR_STEPS = [
   },
   {
     id: 'composer-actions',
-    // Fallback to chat-main if composer buttons are not mounted
+    // No fallback: skipped when no chat is open, since there are no buttons to point at
     element: '[data-tour="composer-actions"]',
-    fallbackElement: '[data-tour="chat-main"]',
     popover: {
       title: 'Attachments & Emoji',
       description: 'Easily attach encrypted files, voice messages, photos, and expressive emojis to your conversations.',
-      fallbackDescription: 'Share encrypted files, voice messages, and emojis whenever a conversation is active.',
       side: 'top',
       align: 'start',
     },
