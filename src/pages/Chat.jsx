@@ -338,6 +338,7 @@ export default function Chat() {
   const [importError, setImportError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { startTour, replayTour } = useOnboardingTour({
+    enabled: hasLocalKeyring,
     onEnsureSidebarOpen: () => setSidebarOpen(true),
     onEnsureSidebarClose: () => setSidebarOpen(false),
   });
