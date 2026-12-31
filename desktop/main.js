@@ -1,4 +1,4 @@
-// QuantumChat for Windows: a thin, locked-down shell around the live web app.
+// QuantumChat for Windows and Linux: a thin, locked-down shell around the live web app.
 // The site is loaded remotely, so web releases reach desktop users without a
 // new installer. Remote content gets no Node access and no preload bridge.
 const { app, BrowserWindow, Menu, Tray, desktopCapturer, nativeImage, session, shell } = require('electron');

@@ -18,7 +18,12 @@ import {
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { WINDOWS_INSTALLER_URL } from '../config/desktopApp.js';
+import {
+  LINUX_APPIMAGE_URL,
+  LINUX_DEB_URL,
+  WINDOWS_INSTALLER_URL,
+  isLinuxDesktop,
+} from '../config/desktopApp.js';
 
 const FEATURES = [
   {
@@ -203,9 +208,12 @@ export default function Landing() {
                 Start encrypted chat
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-ghost landing-btn-lg">
+              <a
+                href={isLinuxDesktop() ? '#download' : WINDOWS_INSTALLER_URL}
+                className="landing-btn landing-btn-ghost landing-btn-lg"
+              >
                 <Download size={18} aria-hidden="true" />
-                Download for Windows
+                {isLinuxDesktop() ? 'Download for Linux' : 'Download for Windows'}
               </a>
               <Link to="/login" className="landing-btn landing-btn-ghost landing-btn-lg">
                 Sign in
@@ -321,18 +329,38 @@ export default function Landing() {
           <div className="landing-section-inner">
             <div className="landing-section-head">
               <p className="landing-eyebrow">Download</p>
-              <h2>QuantumChat for Windows</h2>
+              <h2>Get the desktop app</h2>
               <p>
-                Your chats in their own window, with notifications while it runs in the system tray. Run the
-                installer and sign in with your existing account.
+                Your chats in their own window, with notifications while it runs in the background. Install
+                it and sign in with your existing account.
               </p>
             </div>
             <div className="landing-download">
-              <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-primary landing-btn-lg">
-                <Download size={18} aria-hidden="true" />
-                Download for Windows
-              </a>
-              <p>Windows 10 or later, 64-bit. Keep your keys.txt handy to unlock your message history.</p>
+              <div className="landing-download-options">
+                <div>
+                  <h3>Windows</h3>
+                  <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                    <Download size={18} aria-hidden="true" />
+                    Download for Windows
+                  </a>
+                  <p>Windows 10 or later, 64-bit.</p>
+                </div>
+                <div>
+                  <h3>Linux</h3>
+                  <div className="landing-download-buttons">
+                    <a href={LINUX_DEB_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                      <Download size={18} aria-hidden="true" />
+                      .deb
+                    </a>
+                    <a href={LINUX_APPIMAGE_URL} className="landing-btn landing-btn-ghost landing-btn-lg">
+                      <Download size={18} aria-hidden="true" />
+                      AppImage
+                    </a>
+                  </div>
+                  <p>64-bit. Use .deb for Ubuntu and Debian, AppImage for other distributions.</p>
+                </div>
+              </div>
+              <p>Keep your keys.txt handy to unlock your message history.</p>
             </div>
           </div>
         </section>
@@ -369,6 +397,7 @@ export default function Landing() {
               <a href="#security">Security</a>
               <Link to="/register">Web app</Link>
               <a href={WINDOWS_INSTALLER_URL}>Windows app</a>
+              <a href="#download">Linux app</a>
             </div>
             <div>
               <h4>Account</h4>
