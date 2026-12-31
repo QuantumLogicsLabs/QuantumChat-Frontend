@@ -1,4 +1,4 @@
-import { BarChart2, Calendar, Camera, Clock, Forward, Hourglass, Image as ImageIcon, Megaphone, Paperclip, Smile } from 'lucide-react';
+import { BarChart2, Calendar, Camera, Clock, Forward, Hourglass, Image as ImageIcon, Megaphone, Paperclip, Pencil, Smile } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import BottomSheet from '../ui/BottomSheet.jsx';
 
@@ -10,6 +10,8 @@ export default function ComposerPlusSheet({
   onClose,
   onAttach,
   onCamera,
+  onDrawTogether,
+  showDrawTogether = false,
   onPoll,
   onEvent,
   onAnnounce,
@@ -38,6 +40,12 @@ export default function ComposerPlusSheet({
           <Camera size={20} />
           <span>{t('composer.camera', 'Camera')}</span>
         </button>
+        {showDrawTogether ? (
+          <button type="button" role="menuitem" className="qc-composer-plus-item" onClick={() => { onDrawTogether?.(); onClose(); }}>
+            <Pencil size={20} />
+            <span>Draw Together</span>
+          </button>
+        ) : null}
          <button type="button" role="menuitem" className="qc-composer-plus-item" onClick={() => { onGif?.(); onClose(); }}>
           <ImageIcon size={20} />
           <span>{t('composer.gif', 'GIF')}</span>
