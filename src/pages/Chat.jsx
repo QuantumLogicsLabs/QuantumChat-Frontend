@@ -1767,8 +1767,35 @@ useEffect(() => {
   showToastRef.current = showToast;
   const loadedThreadKeyRef = useRef(null);
 
+  // Latest page of recently opened threads, so reopening one shows it at once
+  // while the server copy loads. Memory only: decrypted text is never persisted.
+  const threadCacheRef = useRef(new Map());
+  const isPeerVaultedRef = useRef(isPeerVaulted);
+  isPeerVaultedRef.current = isPeerVaulted;
+  const cacheThread = useCallback((threadKey, threadType, threadId, page) => {
+    const cache = threadCacheRef.current;
+    cache.delete(threadKey);
+    // Vaulted threads swap between real and decoy history; never reuse them.
+    if (threadType === "dm" && isPeerVaultedRef.current(threadId)) return;
+    cache.set(threadKey, page);
+    if (cache.size > 30) cache.delete(cache.keys().next().value);
+  }, []);
+  const readCachedThread = useCallback((threadKey, threadType, threadId) => {
+    if (threadType === "dm" && isPeerVaultedRef.current(threadId)) return [];
+    const now = Date.now();
+    return (threadCacheRef.current.get(threadKey) || []).filter(
+      (m) => !m.expiresAt || new Date(m.expiresAt).getTime() > now,
+    );
+  }, []);
+
+  // Declared before the thread loader so stale pages are gone before it reads.
+  useEffect(() => {
+    threadCacheRef.current.clear();
+  }, [user.id, vaultUnlocked, chatLockUnlocked]);
+
   useEffect(() => {
     if (threadBlockedByLock) {
+      threadCacheRef.current.clear();
       loadedThreadKeyRef.current = null;
       setMessages([]);
     }
@@ -1808,8 +1835,10 @@ useEffect(() => {
       }
       // Only flash skeletons when opening a different conversation — not on
       // sidebar activity / URL-sync object identity churn.
-      setLoadingMessages(true);
-      setMessages([]);
+      const cached = readCachedThread(threadKey, threadType, threadId);
+      setLoadingMessages(cached.length === 0);
+      setMessages(cached);
+      if (cached.length) setTimeout(() => scrollToBottomRef.current("auto"), 50);
     }
 
     const endpoint =
@@ -1822,6 +1851,7 @@ useEffect(() => {
       .then((res) => {
         if (cancelled) return;
         const next = (res.data.data || []).map((raw) => decorateRef.current(raw));
+        cacheThread(threadKey, threadType, threadId, next);
         getOfflineMessages(user.id, threadKey).then((queued) => {
           if (!cancelled) setMessages([...next, ...queued.map(pendingMessageFromOutbox)]);
         });
@@ -1934,6 +1964,7 @@ useEffect(() => {
         if (cancelled) return;
 
         const latest = (data.data || []).map((raw) => decorateRef.current(raw));
+        cacheThread(threadKey, threadType, threadId, latest);
         const currentIds = new Set(
           messagesRef.current.map((message) =>
             String(message.id || message._id),
@@ -2000,14 +2031,16 @@ useEffect(() => {
       }
     }
 
-    const intervalMs = getSocket()?.connected ? 2500 : 1200;
+    // globalSync also delivers new messages to the open thread, so this only
+    // needs to catch receipts, edits and view-once changes. The thread loader
+    // above does the first fetch.
+    const intervalMs = 3000;
     const timer = window.setInterval(syncOpenConversation, intervalMs);
     const syncWhenVisible = () => {
       if (document.visibilityState === "visible") syncOpenConversation();
     };
     window.addEventListener("focus", syncOpenConversation);
     document.addEventListener("visibilitychange", syncWhenVisible);
-    syncOpenConversation();
 
     return () => {
       cancelled = true;
