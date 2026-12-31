@@ -21,9 +21,17 @@ import { useAuth } from '../context/AuthContext.jsx';
 import {
   LINUX_APPIMAGE_URL,
   LINUX_DEB_URL,
+  MAC_DMG_URL,
   WINDOWS_INSTALLER_URL,
-  isLinuxDesktop,
+  getDesktopPlatform,
 } from '../config/desktopApp.js';
+
+// Linux has two packages, so its button leads to the section that explains them.
+const HERO_DOWNLOADS = {
+  windows: { label: 'Download for Windows', href: WINDOWS_INSTALLER_URL },
+  mac: { label: 'Download for macOS', href: MAC_DMG_URL },
+  linux: { label: 'Download for Linux', href: '#download' },
+};
 
 const FEATURES = [
   {
@@ -70,6 +78,7 @@ export default function Landing() {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const heroDownload = HERO_DOWNLOADS[getDesktopPlatform()];
 
   if (user) {
     return <Navigate to="/chat" replace />;
@@ -209,11 +218,11 @@ export default function Landing() {
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <a
-                href={isLinuxDesktop() ? '#download' : WINDOWS_INSTALLER_URL}
+                href={heroDownload.href}
                 className="landing-btn landing-btn-ghost landing-btn-lg"
               >
                 <Download size={18} aria-hidden="true" />
-                {isLinuxDesktop() ? 'Download for Linux' : 'Download for Windows'}
+                {heroDownload.label}
               </a>
               <Link to="/login" className="landing-btn landing-btn-ghost landing-btn-lg">
                 Sign in
@@ -346,6 +355,17 @@ export default function Landing() {
                   <p>Windows 10 or later, 64-bit.</p>
                 </div>
                 <div>
+                  <h3>macOS</h3>
+                  <a href={MAC_DMG_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                    <Download size={18} aria-hidden="true" />
+                    Download for macOS
+                  </a>
+                  <p>
+                    macOS 13 or later, Intel and Apple Silicon. If macOS blocks the first launch, choose Open
+                    Anyway in System Settings, Privacy &amp; Security.
+                  </p>
+                </div>
+                <div>
                   <h3>Linux</h3>
                   <div className="landing-download-buttons">
                     <a href={LINUX_DEB_URL} className="landing-btn landing-btn-primary landing-btn-lg">
@@ -397,6 +417,7 @@ export default function Landing() {
               <a href="#security">Security</a>
               <Link to="/register">Web app</Link>
               <a href={WINDOWS_INSTALLER_URL}>Windows app</a>
+              <a href={MAC_DMG_URL}>macOS app</a>
               <a href="#download">Linux app</a>
             </div>
             <div>

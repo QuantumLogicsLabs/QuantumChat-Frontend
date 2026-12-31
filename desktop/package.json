@@ -1,16 +1,17 @@
 {
   "name": "quantumchat-desktop",
   "productName": "QuantumChat",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "description": "QuantumChat for Windows and Linux",
+  "description": "QuantumChat for Windows, macOS and Linux",
   "author": "Quantum Logics",
   "license": "MIT",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis --x64 --publish never",
-    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "build": {
     "appId": "com.quantumlogics.quantumchat",
@@ -48,6 +49,19 @@
     },
     "toolsets": {
       "appimage": "1.0.3"
+    },
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.social-networking",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "QuantumChat uses the camera for video calls and photos.",
+        "NSMicrophoneUsageDescription": "QuantumChat uses the microphone for calls and voice messages."
+      }
+    },
+    "dmg": {
+      "artifactName": "QuantumChat-Mac.${ext}"
     }
   },
   "devDependencies": {
