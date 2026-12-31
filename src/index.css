@@ -11644,6 +11644,16 @@ body.theme-eyecare .drag-drop-overlay,
   color: var(--text-secondary);
 }
 
+.landing-download {
+  text-align: center;
+}
+
+.landing-download p {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 .landing-cta-band {
   padding: 24px 24px 88px;
 }
