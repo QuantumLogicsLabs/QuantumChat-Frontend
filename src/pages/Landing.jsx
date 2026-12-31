@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  Download,
   FileKey2,
   Lock,
   Menu,
@@ -17,6 +18,7 @@ import {
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { WINDOWS_INSTALLER_URL } from '../config/desktopApp.js';
 
 const FEATURES = [
   {
@@ -105,6 +107,7 @@ export default function Landing() {
             <a href="#features">Features</a>
             <a href="#how-it-works">How it works</a>
             <a href="#security">Security</a>
+            <a href="#download">Download</a>
           </nav>
 
           <div className="landing-nav-actions">
@@ -145,6 +148,9 @@ export default function Landing() {
             </a>
             <a href="#security" onClick={closeMenu}>
               Security
+            </a>
+            <a href="#download" onClick={closeMenu}>
+              Download
             </a>
             <div className="landing-drawer-cta">
               <Link to="/login" className="landing-btn landing-btn-ghost" onClick={closeMenu}>
@@ -197,6 +203,10 @@ export default function Landing() {
                 Start encrypted chat
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
+              <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-ghost landing-btn-lg">
+                <Download size={18} aria-hidden="true" />
+                Download for Windows
+              </a>
               <Link to="/login" className="landing-btn landing-btn-ghost landing-btn-lg">
                 Sign in
               </Link>
@@ -307,6 +317,26 @@ export default function Landing() {
           </div>
         </section>
 
+        <section id="download" className="landing-section landing-section-alt">
+          <div className="landing-section-inner">
+            <div className="landing-section-head">
+              <p className="landing-eyebrow">Download</p>
+              <h2>QuantumChat for Windows</h2>
+              <p>
+                Your chats in their own window, with notifications while it runs in the system tray. Run the
+                installer and sign in with your existing account.
+              </p>
+            </div>
+            <div className="landing-download">
+              <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                <Download size={18} aria-hidden="true" />
+                Download for Windows
+              </a>
+              <p>Windows 10 or later, 64-bit. Keep your keys.txt handy to unlock your message history.</p>
+            </div>
+          </div>
+        </section>
+
         <section className="landing-cta-band">
           <div className="landing-cta-band-inner">
             <h2>Own your conversations</h2>
@@ -338,6 +368,7 @@ export default function Landing() {
               <a href="#features">Features</a>
               <a href="#security">Security</a>
               <Link to="/register">Web app</Link>
+              <a href={WINDOWS_INSTALLER_URL}>Windows app</a>
             </div>
             <div>
               <h4>Account</h4>
