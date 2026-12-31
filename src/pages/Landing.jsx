@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  Download,
   FileKey2,
   Lock,
   Menu,
@@ -17,6 +18,12 @@ import {
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import {
+  LINUX_APPIMAGE_URL,
+  LINUX_DEB_URL,
+  WINDOWS_INSTALLER_URL,
+  isLinuxDesktop,
+} from '../config/desktopApp.js';
 
 const FEATURES = [
   {
@@ -105,6 +112,7 @@ export default function Landing() {
             <a href="#features">Features</a>
             <a href="#how-it-works">How it works</a>
             <a href="#security">Security</a>
+            <a href="#download">Download</a>
           </nav>
 
           <div className="landing-nav-actions">
@@ -145,6 +153,9 @@ export default function Landing() {
             </a>
             <a href="#security" onClick={closeMenu}>
               Security
+            </a>
+            <a href="#download" onClick={closeMenu}>
+              Download
             </a>
             <div className="landing-drawer-cta">
               <Link to="/login" className="landing-btn landing-btn-ghost" onClick={closeMenu}>
@@ -197,6 +208,13 @@ export default function Landing() {
                 Start encrypted chat
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
+              <a
+                href={isLinuxDesktop() ? '#download' : WINDOWS_INSTALLER_URL}
+                className="landing-btn landing-btn-ghost landing-btn-lg"
+              >
+                <Download size={18} aria-hidden="true" />
+                {isLinuxDesktop() ? 'Download for Linux' : 'Download for Windows'}
+              </a>
               <Link to="/login" className="landing-btn landing-btn-ghost landing-btn-lg">
                 Sign in
               </Link>
@@ -307,6 +325,46 @@ export default function Landing() {
           </div>
         </section>
 
+        <section id="download" className="landing-section landing-section-alt">
+          <div className="landing-section-inner">
+            <div className="landing-section-head">
+              <p className="landing-eyebrow">Download</p>
+              <h2>Get the desktop app</h2>
+              <p>
+                Your chats in their own window, with notifications while it runs in the background. Install
+                it and sign in with your existing account.
+              </p>
+            </div>
+            <div className="landing-download">
+              <div className="landing-download-options">
+                <div>
+                  <h3>Windows</h3>
+                  <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                    <Download size={18} aria-hidden="true" />
+                    Download for Windows
+                  </a>
+                  <p>Windows 10 or later, 64-bit.</p>
+                </div>
+                <div>
+                  <h3>Linux</h3>
+                  <div className="landing-download-buttons">
+                    <a href={LINUX_DEB_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                      <Download size={18} aria-hidden="true" />
+                      .deb
+                    </a>
+                    <a href={LINUX_APPIMAGE_URL} className="landing-btn landing-btn-ghost landing-btn-lg">
+                      <Download size={18} aria-hidden="true" />
+                      AppImage
+                    </a>
+                  </div>
+                  <p>64-bit. Use .deb for Ubuntu and Debian, AppImage for other distributions.</p>
+                </div>
+              </div>
+              <p>Keep your keys.txt handy to unlock your message history.</p>
+            </div>
+          </div>
+        </section>
+
         <section className="landing-cta-band">
           <div className="landing-cta-band-inner">
             <h2>Own your conversations</h2>
@@ -338,6 +396,8 @@ export default function Landing() {
               <a href="#features">Features</a>
               <a href="#security">Security</a>
               <Link to="/register">Web app</Link>
+              <a href={WINDOWS_INSTALLER_URL}>Windows app</a>
+              <a href="#download">Linux app</a>
             </div>
             <div>
               <h4>Account</h4>

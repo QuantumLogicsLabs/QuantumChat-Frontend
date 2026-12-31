@@ -1,0 +1,59 @@
+{
+  "name": "quantumchat-desktop",
+  "productName": "QuantumChat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QuantumChat for Windows and Linux",
+  "author": "Quantum Logics",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.quantumlogics.quantumchat",
+    "productName": "QuantumChat",
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "win": {
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "QuantumChat-Setup.${ext}"
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Network",
+      "executableName": "quantumchat",
+      "synopsis": "End-to-end encrypted messaging",
+      "maintainer": "Quantum Logics <noreply@quantumlogicslimited.com>",
+      "syncDesktopName": true
+    },
+    "appImage": {
+      "artifactName": "QuantumChat-Linux.${ext}"
+    },
+    "deb": {
+      "artifactName": "QuantumChat-Linux.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://chat.quantumlogicslimited.com",
+  "desktopName": "quantumchat.desktop"
+}
