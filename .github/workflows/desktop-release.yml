@@ -16,6 +16,8 @@ jobs:
         include:
           - os: windows-latest
             target: win
+          - os: macos-latest
+            target: mac
           - os: ubuntu-latest
             target: linux
     defaults:
@@ -28,11 +30,31 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run dist:${{ matrix.target }}
+      - name: Check the Mac app launches
+        if: matrix.target == 'mac'
+        run: |
+          hdiutil attach dist/QuantumChat-Mac.dmg -nobrowse -mountpoint /tmp/qc
+          APP=/tmp/qc/QuantumChat.app
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo "$APP/Contents/MacOS/QuantumChat" -verify_arch x86_64 arm64
+          "$APP/Contents/MacOS/QuantumChat" --remote-debugging-port=9333 --user-data-dir=/tmp/qc-profile &
+          for _ in $(seq 30); do
+            sleep 2
+            PAGE=$(curl -s http://127.0.0.1:9333/json || true)
+            if echo "$PAGE" | grep -q 'https://chat.quantumlogicslimited.com/login'; then
+              echo "Loaded the login page"
+              kill %1
+              exit 0
+            fi
+          done
+          echo "The app did not load the login page: $PAGE"
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.target }}
           path: |
             desktop/dist/*.exe
+            desktop/dist/*.dmg
             desktop/dist/*.AppImage
             desktop/dist/*.deb
           if-no-files-found: error
@@ -56,6 +78,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             installers/QuantumChat-Setup.exe \
+            installers/QuantumChat-Mac.dmg \
             installers/QuantumChat-Linux.AppImage \
             installers/QuantumChat-Linux.deb \
             --title "QuantumChat Desktop ${GITHUB_REF_NAME#desktop-v}" --generate-notes --latest

@@ -1,12 +1,13 @@
-// QuantumChat for Windows and Linux: a thin, locked-down shell around the live web app.
+// QuantumChat for Windows, macOS and Linux: a thin, locked-down shell around the live web app.
 // The site is loaded remotely, so web releases reach desktop users without a
 // new installer. Remote content gets no Node access and no preload bridge.
-const { app, BrowserWindow, Menu, Tray, desktopCapturer, nativeImage, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, Tray, desktopCapturer, nativeImage, session, shell, systemPreferences } = require('electron');
 const path = require('path');
 
 const APP_URL = process.env.QUANTUMCHAT_URL || 'https://chat.quantumlogicslimited.com';
 const APP_ORIGIN = new URL(APP_URL).origin;
 const START_URL = `${APP_ORIGIN}/chat`;
+const IS_MAC = process.platform === 'darwin';
 const ICON = path.join(__dirname, 'icon.png');
 const ALLOWED_PERMISSIONS = new Set([
   'media',
@@ -76,10 +77,16 @@ function createWindow() {
     }
   });
 
-  // Closing hides to the tray; Quit lives in the tray and app menus.
+  // Closing hides to the tray (the Dock on macOS); Quit lives in the menus.
   win.on('close', (event) => {
     if (quitting) return;
     event.preventDefault();
+    if (IS_MAC && win.isFullScreen()) {
+      // Hiding a full-screen window on macOS leaves an empty black Space.
+      win.once('leave-full-screen', () => win?.hide());
+      win.setFullScreen(false);
+      return;
+    }
     win.hide();
   });
   win.on('closed', () => {
@@ -116,11 +123,25 @@ async function pickShareSource(callback) {
   }
 }
 
+// macOS asks once per device type and needs the app itself to request it.
+async function allowMacMedia(mediaTypes = []) {
+  for (const type of mediaTypes) {
+    const device = type === 'video' ? 'camera' : 'microphone';
+    if (!(await systemPreferences.askForMediaAccess(device))) return false;
+  }
+  return true;
+}
+
 function setupSession() {
   const ses = session.defaultSession;
   ses.setPermissionRequestHandler((contents, permission, callback, details) => {
     const origin = originOf(details.requestingUrl || contents.getURL());
-    callback(origin === APP_ORIGIN && ALLOWED_PERMISSIONS.has(permission));
+    const allowed = origin === APP_ORIGIN && ALLOWED_PERMISSIONS.has(permission);
+    if (allowed && IS_MAC && permission === 'media') {
+      allowMacMedia(details.mediaTypes).then(callback, () => callback(false));
+      return;
+    }
+    callback(allowed);
   });
   ses.setPermissionCheckHandler(
     (_contents, permission, requestingOrigin) =>
@@ -129,17 +150,20 @@ function setupSession() {
   ses.setDisplayMediaRequestHandler((request, callback) => {
     if (originOf(request.securityOrigin) !== APP_ORIGIN) return callback({});
     pickShareSource(callback);
-  });
+  }, { useSystemPicker: true }); // macOS 15+ only; ignored elsewhere
 }
 
 function setupMenus() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { label: 'QuantumChat', submenu: [{ role: 'reload' }, { type: 'separator' }, { role: 'quit' }] },
+      IS_MAC
+        ? { role: 'appMenu' }
+        : { label: 'QuantumChat', submenu: [{ role: 'reload' }, { type: 'separator' }, { role: 'quit' }] },
       { role: 'editMenu' },
       {
         label: 'View',
         submenu: [
+          ...(IS_MAC ? [{ role: 'reload' }, { type: 'separator' }] : []),
           { role: 'resetZoom' },
           { role: 'zoomIn' },
           { role: 'zoomOut' },
@@ -147,8 +171,12 @@ function setupMenus() {
           { role: 'togglefullscreen' },
         ],
       },
+      ...(IS_MAC ? [{ role: 'windowMenu' }] : []),
     ])
   );
+
+  // The Dock icon already covers reopening and quitting on macOS.
+  if (IS_MAC) return;
 
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
   tray.setToolTip('QuantumChat');
@@ -167,6 +195,9 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.setAppUserModelId('com.quantumlogics.quantumchat');
   app.on('second-instance', showWindow);
+  app.on('activate', () => {
+    if (app.isReady()) showWindow();
+  });
   app.on('before-quit', () => {
     quitting = true;
   });
