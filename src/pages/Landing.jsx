@@ -23,15 +23,7 @@ import {
   LINUX_DEB_URL,
   MAC_DMG_URL,
   WINDOWS_INSTALLER_URL,
-  getDesktopPlatform,
 } from '../config/desktopApp.js';
-
-// Linux has two packages, so its button leads to the section that explains them.
-const HERO_DOWNLOADS = {
-  windows: { label: 'Download for Windows', href: WINDOWS_INSTALLER_URL },
-  mac: { label: 'Download for macOS', href: MAC_DMG_URL },
-  linux: { label: 'Download for Linux', href: '#download' },
-};
 
 const FEATURES = [
   {
@@ -78,7 +70,6 @@ export default function Landing() {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const heroDownload = HERO_DOWNLOADS[getDesktopPlatform()];
 
   if (user) {
     return <Navigate to="/chat" replace />;
@@ -217,12 +208,9 @@ export default function Landing() {
                 Start encrypted chat
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <a
-                href={heroDownload.href}
-                className="landing-btn landing-btn-ghost landing-btn-lg"
-              >
+              <a href="#download" className="landing-btn landing-btn-ghost landing-btn-lg">
                 <Download size={18} aria-hidden="true" />
-                {heroDownload.label}
+                Download
               </a>
               <Link to="/login" className="landing-btn landing-btn-ghost landing-btn-lg">
                 Sign in
