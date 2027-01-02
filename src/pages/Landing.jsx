@@ -19,6 +19,7 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import BrandLogo from '../components/BrandLogo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import {
+  ANDROID_APK_URL,
   LINUX_APPIMAGE_URL,
   LINUX_DEB_URL,
   MAC_DMG_URL,
@@ -326,14 +327,25 @@ export default function Landing() {
           <div className="landing-section-inner">
             <div className="landing-section-head">
               <p className="landing-eyebrow">Download</p>
-              <h2>Get the desktop app</h2>
+              <h2>Get the app</h2>
               <p>
-                Your chats in their own window, with notifications while it runs in the background. Install
-                it and sign in with your existing account.
+                QuantumChat for your phone and your computer. Install it and sign in with your existing
+                account.
               </p>
             </div>
             <div className="landing-download">
               <div className="landing-download-options">
+                <div>
+                  <h3>Android</h3>
+                  <a href={ANDROID_APK_URL} className="landing-btn landing-btn-primary landing-btn-lg">
+                    <Download size={18} aria-hidden="true" />
+                    Download for Android
+                  </a>
+                  <p>
+                    Android 7.0 or later. Open the downloaded APK, and if Android asks, allow your browser to
+                    install apps.
+                  </p>
+                </div>
                 <div>
                   <h3>Windows</h3>
                   <a href={WINDOWS_INSTALLER_URL} className="landing-btn landing-btn-primary landing-btn-lg">
@@ -404,6 +416,7 @@ export default function Landing() {
               <a href="#features">Features</a>
               <a href="#security">Security</a>
               <Link to="/register">Web app</Link>
+              <a href={ANDROID_APK_URL}>Android app</a>
               <a href={WINDOWS_INSTALLER_URL}>Windows app</a>
               <a href={MAC_DMG_URL}>macOS app</a>
               <a href="#download">Linux app</a>
